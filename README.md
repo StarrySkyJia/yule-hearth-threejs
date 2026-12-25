@@ -4,7 +4,9 @@
 
 **[▶ 点击进入在线预览](https://starryskyjia.github.io/yule-hearth-threejs/)**
 
-一个可交互的圣诞雪夜小栈，使用 Three.js r170、原生 ES Modules、GLSL 与自写弹性物理实现。纯静态页面，不依赖外网 CDN、远程字体或后端服务。
+一个可交互的圣诞雪夜小栈，使用 Three.js r170、原生 ES Modules、GLSL 与自写弹性物理实现。纯静态页面，不依赖远程字体或后端服务。
+
+> **在线预览加速**：仓库内的全部运行资源完整可离线部署；在线入口是一张轻量 GitHub Pages 页面，通过 jsDelivr 的 Git CDN 从本仓库固定提交读取脚本、模型与贴图，避免跨地区直连 GitHub Pages 时加载数分钟。下方“本地运行”使用完整本地文件，不需要 CDN。
 
 ![极光雪夜实机截图](screenshots/01_极光夜.png)
 
@@ -51,7 +53,7 @@ node serve.mjs 8788
 - 随包 GLB 实测三角面 **47,392 → 42,781**，减少 **4,611 面（9.73%）**；在减面同时保留像素轮廓、UV 与可动部件。
 - 手绘图集 **4096² → 2048²**，颜色收敛为约 56 色受控色板；暖窗与彩灯独立自发光遮罩，使用轻量风格化 PBR。
 - Web 运行时共用一套材质贴图，释放 GLB 重复解码与嵌入贴图引用；降雪用单次 Points，彩灯、树冠雪盖、雪屑使用 InstancedMesh，顶点风摆与动态雪地高度场在 GPU 完成。
-- 核心运行资源约 **24.4 MB**，纯离线资源，加载后无需访问 GitHub 以外的任何服务。
+- 核心运行资源约 **24.4 MB**，全部随仓库提供；本地版无需联网，在线入口仅通过 Git CDN 读取同一仓库的固定版本文件。
 
 详细口径见 [使用说明](使用说明.md)，其中区分了报告逻辑顶点与 GLB 索引顶点。
 
@@ -71,6 +73,7 @@ shaders GLSL         嵌入各运行时模块
 vendor/             Three.js r170 与 GLTFLoader（本地化）
 assets/             优化 GLB、共享图集与雪地高度/遮罩数据
 screenshots/        浏览器实机验收截图
+docs/               GitHub Pages 在线入口（由 tools/build_pages.mjs 生成）
 serve.mjs / 启动游戏.cmd   本地预览启动器
 ```
 

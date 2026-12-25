@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071021">
+  <meta name="description" content="极光雪夜 · Yule Hearth —— 一间可以亲手触碰的冬夜微缩雪景。划过厚雪留下小路，拿起礼物再让它 Q 弹落下，轻点雪人与风中的冷杉，看室内灯火从窗棂真实地漫向雪地。">
+  <title>极光雪夜 · Yule Hearth</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1730'/%3E%3Cpath d='M32 8l5 19 19 5-19 5-5 19-5-19-19-5 19-5z' fill='%23f6cc80'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23fff2d5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+</head>
+<body>
+  <!-- First-paint aurora boot screen; fades when every part is dressed and lit. -->
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot-aurora" aria-hidden="true"></div>
+    <div class="boot-inner">
+      <div class="boot-star" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+          <circle cx="32" cy="32" r="25" opacity=".55"/>
+          <path d="M32 12v40M14.7 22l34.6 20M14.7 42l34.6-20"/>
+          <path d="M28.5 15l3.5 3 3.5-3M28.5 49l3.5-3 3.5 3M18 26.1l4.4-.8 1.1-4.3M42.1 43.2l-4-1-1.3 4.2M46 26.6l-4.5-.5-1.6-4.3M22.4 43.6l4.1-.6 1.5 4.2" opacity=".78"/>
+        </svg>
+      </div>
+      <p class="boot-kicker">YULE HEARTH</p>
+      <h2>极光雪夜</h2>
+      <div class="boot-track" aria-hidden="true"><div id="bootBar"></div></div>
+      <p id="bootStep" class="boot-step">点亮极光</p>
+      <p id="bootDetail" class="boot-detail"></p>
+    </div>
+  </div>
+
+  <!-- The whole diorama is real-time WebGL. No baked video or static hero image. -->
+  <canvas id="stage" tabindex="-1" aria-label="极光下的冬夜山谷：手绘小屋、风中冷杉、厚雪庭院与十一份礼物。使用右侧观测台调节天光、灯火与飘雪。"></canvas>
+  <div class="atmosphere-vignette" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Editorial title, floating in the open night sky. -->
+  <header class="brand">
+    <p class="brand-kicker">YULE HEARTH <span class="kicker-dot"></span> 极光观测小屋</p>
+    <h1><span class="title-cn">极光雪夜</span><span class="title-en">Yule Hearth</span></h1>
+    <p class="brand-sub">在松针与灯火之间，接住一整个会呼吸的冬夜。</p>
+  </header>
+
+  <!-- Right-hand observatory: celestial clock, practical light controls, and tactile guide. -->
+  <aside class="dock" aria-label="雪夜观测台">
+    <div class="dock-warmth" aria-hidden="true"></div>
+    <div class="dock-head">
+      <span class="dock-wordmark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.3l2.2 7.1 7.1 2.2-7.1 2.2L12 21.7l-2.2-7.9-7.1-2.2 7.1-2.2z" fill="currentColor"/></svg>
+        雪夜观测台
+      </span>
+      <span class="dock-latin">Nocturne · 24h</span>
+    </div>
+
+    <section class="sky-panel" aria-labelledby="skyHeading">
+      <h2 id="skyHeading" class="sr-only">天光与时刻</h2>
+      <div class="clock-row">
+        <div class="clock-wrap">
+          <p class="eyebrow">今夜天象 <span>LOCAL SKY</span></p>
+          <div class="clock" aria-live="off"><span id="clockText">22:00</span><span class="clock-meridiem" id="clockMeridiem">NIGHT</span></div>
+        </div>
+        <div class="phase-chip" title="当前天象">
+          <span class="aurora-dot" aria-hidden="true"></span>
+          <span id="phaseText">极光夜</span>
+        </div>
+      </div>
+
+      <div class="time-control">
+        <input id="timeSlider" class="time-range" type="range" min="0" max="23.95" step="0.05" value="22" aria-label="一天中的时刻">
+        <div class="time-ticks" aria-hidden="true">
+          <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+        </div>
+      </div>
+
+      <div class="presets" role="group" aria-label="天象预设">
+        <button type="button" class="preset" data-time="6.15"><span>破晓</span><small>06:09</small></button>
+        <button type="button" class="preset" data-time="12.4"><span>晴昼</span><small>12:24</small></button>
+        <button type="button" class="preset" data-time="18"><span>晚霞</span><small>18:00</small></button>
+        <button type="button" class="preset is-active" data-time="22"><span>极光夜</span><small>22:00</small></button>
+      </div>
+    </section>
+
+    <div class="hairline" aria-hidden="true"></div>
+
+    <section class="ambience-panel" aria-labelledby="ambienceHeading">
+      <div class="section-heading">
+        <h2 id="ambienceHeading">灯火与天气</h2>
+        <span class="section-caption">AMBIENCE</span>
+      </div>
+
+      <div class="slider-head">
+        <label for="glowSlider">炉火暖度</label>
+        <output id="glowValue" for="glowSlider">100%</output>
+      </div>
+      <input id="glowSlider" class="glow-range" type="range" min="0.4" max="2" step="0.02" value="1" aria-label="窗内灯火与烛光的暖度">
+
+      <div class="toggle-list">
+        <button type="button" class="toggle is-on" id="lightsToggle" role="switch" aria-checked="true">
+          <span class="toggle-icon icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 20V8.2L12 3l7.5 5.2V20"/><path d="M3 20h18M8.2 20v-5.4h7.6V20M8.2 14.6V9.4h7.6v5.2M12 9.4v5.2"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span class="toggle-copy"><span class="toggle-label">窗内灯火</span><small>窗棂透出的暖光</small></span>
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle is-on" id="fairyToggle" role="switch" aria-checked="true">
+          <span class="toggle-icon icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.5 5.2L18.7 10l-5.2 1.8L12 17l-1.5-5.2L5.3 10l5.2-1.8z"/><path d="M18.4 15.6l.7 2.2 2.2.7-2.2.7-.7 2.2-.7-2.2-2.2-.7 2.2-.7zM5.1 16l.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5z"/></svg>
+          </span>
+          <span class="toggle-copy"><span class="toggle-label">枝头彩灯</span><small>冷杉上的呼吸微光</small></span>
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle is-on" id="snowToggle" role="switch" aria-checked="true">
+          <span class="toggle-icon icon-ice" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M12 2.8v18.4M4 7.4l16 9.2M4 16.6l16-9.2"/><path d="M9.4 4.3L12 6.4l2.6-2.1M9.4 19.7L12 17.6l2.6 2.1M6.2 8.1l.2 3.2-3 .9M17.8 15.9l-.2-3.2 3-.9M6.2 15.9l.2-3.2-3-.9M17.8 8.1l-.2 3.2 3 .9" opacity=".8"/></svg>
+          </span>
+          <span class="toggle-copy"><span class="toggle-label">户外飘雪</span><small>纷纷扬扬的星屑雪</small></span>
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle" id="flowToggle" role="switch" aria-checked="false">
+          <span class="toggle-icon icon-mint" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M19.8 14.2A8.4 8.4 0 1 1 15 5.1"/><path d="M15.3 2.4l.3 3.4 3.3-.6"/><circle cx="12" cy="12" r="2.1"/></svg>
+          </span>
+          <span class="toggle-copy"><span class="toggle-label">星轨流转</span><small>让 24 小时慢慢走过</small></span>
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <div class="hairline" aria-hidden="true"></div>
+
+    <section class="rituals-panel" aria-labelledby="ritualsHeading">
+      <div class="section-heading">
+        <h2 id="ritualsHeading">雪夜手记</h2>
+        <span class="section-caption">LITTLE RITUALS</span>
+      </div>
+      <ul class="ritual-list">
+        <li>
+          <span class="ritual-icon icon-ice" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 16.6c2.3-1.7 4.3-1.6 5.6-.3s3.4 1.2 4.7-.2 3.2-1.5 5.3-.1"/><path d="M4.2 19.8c2.3-1.6 4.3-1.5 5.6-.2s3.4 1.2 4.7-.2 3.2-1.4 5.3 0" opacity=".55"/><path d="M9.2 11.2l3.1-5.5 2.9 1.5-2.4 4"/><path d="M12.9 7.2l1.3.7-1.4 2.8"/><path d="M8.5 12.2a2.6 2.6 0 1 0 5 .4"/></svg>
+          </span>
+          <div><p class="ritual-name">划过粉雪<span>雪地小径</span></p><p class="ritual-desc">鼠标按住轻划，厚雪缓缓塌成一条小路，约 <em>0.5 秒</em>回弹如初。</p></div>
+        </li>
+        <li>
+          <span class="ritual-icon icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.7" y="10" width="14.6" height="10" rx="1.6"/><path d="M3.6 10h16.8V6.5H3.6zM12 6.5V10M12 10v10"/><path d="M12 6.5C9.3 6.4 7.7 4.4 8.7 3.1c1.2-1.1 3.3 1.3 3.3 3.4zM12 6.5c2.7-.1 4.3-2.1 3.3-3.4-1.2-1.1-3.3 1.3-3.3 3.4z"/></svg>
+          </span>
+          <div><p class="ritual-name">拿起礼物<span>Q 弹物理</span></p><p class="ritual-desc">按住左键拎起，拖动换位置；松手后下落、回落、压扁回弹，还能叠成一摞。</p></div>
+        </li>
+        <li>
+          <span class="ritual-icon icon-mint" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l5.2 6.4-2.2-.4 4 5.1-2.4-.4 3.2 4.5H4.2l3.2-4.5-2.4.4 4-5.1-2.2.4z"/><path d="M12 2.8v2.5M12 18.4v2.8M9.3 10.4l.9.8M14.7 10.4l-.9.8"/></svg>
+          </span>
+          <div><p class="ritual-name">轻点冷杉<span>风与落雪</span></p><p class="ritual-desc">它始终在夜风里轻轻摇曳；点一下会多晃两下，抖落肩头积雪再慢慢积回。</p></div>
+        </li>
+        <li>
+          <span class="ritual-icon icon-ice" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.4" r="3.2"/><path d="M12 3.3l-1.4 1.8h2.8zM7.3 12.3a3.7 4.5 0 0 0 9.4 0c.4 2 .1 4.5-1.2 6.2-1 1.3-1.5 2.2-1.5 2.8h-4c0-.6-.5-1.5-1.5-2.8-1.3-1.7-1.6-4.2-1.2-6.2z"/><path d="M10.3 5.9l1.7.8 1.7-.8M12 12.3l1 1M12 15.2l1 1" opacity=".85"/></svg>
+          </span>
+          <div><p class="ritual-name">戳戳雪人<span>软弹雪团</span></p><p class="ritual-desc">点一下，它会像踩着弹簧似的蹦起来，落地后软糯地压扁、摇晃、回弹。</p></div>
+        </li>
+      </ul>
+
+      <div class="view-strip" role="group" aria-label="视角控制">
+        <button type="button" id="orbitLeftBtn" class="vbtn" title="向左环顾（Q）" aria-label="向左环顾">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 8.2A7.5 7.5 0 1 1 4.7 14"/><path d="M3.4 7.8l3.4.5.5-3.4"/></svg>
+        </button>
+        <button type="button" id="resetViewBtn" class="vbtn vbtn-wide" title="视角归位（V）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12s3.2-5.8 8.5-5.8S20.5 12 20.5 12s-3.2 5.8-8.5 5.8S3.5 12 3.5 12z"/><circle cx="12" cy="12" r="2.4"/></svg>
+          归位
+        </button>
+        <button type="button" id="orbitRightBtn" class="vbtn" title="向右环顾（E）" aria-label="向右环顾">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M17.2 8.2A7.5 7.5 0 1 0 19.3 14"/><path d="M20.6 7.8l-3.4.5-.5-3.4"/></svg>
+        </button>
+        <span class="strip-divider" aria-hidden="true"></span>
+        <button type="button" id="zoomOutBtn" class="vbtn" title="拉远视角" aria-label="拉远视角">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.3 15.3l4.6 4.6M7.8 10.6h5.6"/></svg>
+        </button>
+        <button type="button" id="zoomInBtn" class="vbtn" title="拉近视角" aria-label="拉近视角">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.3 15.3l4.6 4.6M7.8 10.6h5.6M10.6 7.8v5.6"/></svg>
+        </button>
+        <span class="strip-divider" aria-hidden="true"></span>
+        <button type="button" id="resetPropsBtn" class="vbtn vbtn-wide" title="复位礼物与雪人（R）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 8.3A8 8 0 1 1 16.5 4.8"/><path d="M16.4 2.3l.2 3.5 3.5-.1"/></svg>
+          复位
+        </button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- Live tactile feedback and quiet keyboard/mouse legend. -->
+  <footer class="stage-footer">
+    <div class="status-pill" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="statusText">极光落在屋檐上 · 右键拖动可环顾四周</span>
+    </div>
+    <div class="shortcut-row" aria-label="快捷操作">
+      <span><kbd>Q</kbd><kbd>E</kbd>环绕</span>
+      <span><kbd>V</kbd>归位</span>
+      <span><kbd>R</kbd>复位</span>
+      <span><kbd>Space</kbd>飘雪</span>
+      <span><kbd>右键拖动</kbd>环顾</span>
+      <span><kbd>滚轮</kbd>远近</span>
+    </div>
+  </footer>
+
+  <!-- Small inline safety net for very old browsers without ES modules/import maps. -->
+  <noscript><div class="noscript">请启用 JavaScript 与 WebGL，才能走进这间雪夜小屋。</div></noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
